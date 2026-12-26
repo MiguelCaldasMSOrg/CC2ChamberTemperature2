@@ -26,7 +26,7 @@
 
   Arduino IDE: ESP32S3 Dev Module, Flash 16MB, PSRAM OPI PSRAM, Flash Mode QIO,
   Partition 16M Flash (3MB APP/9.9MB FATFS), USB Mode Hardware CDC and JTAG, USB CDC On Boot Enabled.
-  Arduino-ESP32 core 3.x. Library: GFX Library for Arduino (moononournation, v1.5.x).
+  Arduino-ESP32 3.3.12, GFX Library for Arduino 1.7.0 and LVGL 9.2.2.
   The display uses Arduino_HWSPI on the standard SPI object so the SD library can share the bus.
 
   Safety status:
@@ -50,7 +50,10 @@
 #include <string.h>
 #include "Heartbeat.h"
 #include "Max31865Cycle.h"
+#include "TouchGuard.h"
+#include "UiAction.h"
 #ifndef CHAMBER_HOST_TEST
+#include <lvgl.h>
 #include "RemoteBridge.h"
 #include "RadioPlacement.h"
 #include "ControllerSnapshot.h"
@@ -96,8 +99,6 @@ Preferences prefs;
 
 struct Pid { float kp = 8.0f, ki = 0.02f, kd = 0.0f, integ = 0.0f, lastT = NAN; } pid;
 enum class Fault : uint8_t { NONE, SENSOR, OVERTEMP, RUNAWAY, SWITCH, SYSTEM };
-enum class TouchStatus : uint8_t { ERROR, RELEASED, PRESSED };
-struct Btn { int16_t x, y, w, h; };
 
 float setpoint = 45.0f, tempC = NAN, duty = 0.0f;
 bool enabled = false, sdOk = false;
@@ -459,26 +460,6 @@ void sdLog(uint32_t now) {
 }
 
 // ================================================================ UI (320x240 landscape)
-constexpr uint16_t C_BG = 0x0000, C_FG = 0xFFFF, C_ACC = 0x05FF, C_HEAT = 0xFD20,
-                   C_RED = 0xF800, C_GRN = 0x07E0, C_GREY = 0x8410, C_BTN = 0x2104;
-const Btn bMinus{ 10, 168, 70, 62 }, bPlus{ 90, 168, 70, 62 }, bRun{ 170, 168, 140, 62 };
-#ifndef CHAMBER_HOST_TEST
-const Btn bPair{ 174, 0, 60, 26 };
-#endif
-
-// Text helpers for the built-in 6x8 font scaled by `size`
-void textAt(int16_t x, int16_t y, const char* s, uint8_t size, uint16_t fg, uint16_t bg, int16_t clearW = 0) {
-  if (clearW > 0) gfx->fillRect(x, y, clearW, 8 * size, bg);
-  gfx->setTextSize(size); gfx->setTextColor(fg, bg); gfx->setCursor(x, y); gfx->print(s);
-}
-void textCentre(const Btn& b, const char* s, uint8_t size, uint16_t fg, uint16_t bg) {
-  const int16_t w = strlen(s) * 6 * size, h = 8 * size;
-  textAt(b.x + (b.w - w) / 2, b.y + (b.h - h) / 2, s, size, fg, bg);
-}
-void drawButton(const Btn& b, uint16_t fill, const char* text) {
-  gfx->fillRoundRect(b.x, b.y, b.w, b.h, 8, fill); gfx->drawRoundRect(b.x, b.y, b.w, b.h, 8, C_FG);
-  textCentre(b, text, 3, C_FG, fill);
-}
 const char* faultText() {
   switch (fault) {
     case Fault::SENSOR:   return "FAULT: sensor";
@@ -489,76 +470,21 @@ const char* faultText() {
     default:              return "";
   }
 }
-void drawStatic() {
-  gfx->fillScreen(C_BG); gfx->fillRect(0, 0, SCR_W, 26, C_ACC);
-  textAt(8, 5, "Chamber heater", 2, C_BG, C_ACC);
-#ifndef CHAMBER_HOST_TEST
-  textAt(178, 8, "PAIR", 1, C_BG, C_ACC);
-#endif
-  drawButton(bMinus, C_BTN, "-"); drawButton(bPlus, C_BTN, "+");
+void performUiAction(UiAction action) {
+  if (action == UiAction::DECREASE) setSetpoint(max(SET_MIN, setpoint - 1.0f));
+  else if (action == UiAction::INCREASE) setSetpoint(min(SET_MAX, setpoint + 1.0f));
+  else if (fault != Fault::NONE) requestReset();
+  else if (enabled) requestStop();
+  else requestStart();
 }
-void drawDynamic() {
-  static int lastRunBtn = -1;
-  char buf[48];
-  if (isnan(tempC)) strcpy(buf, " --.-"); else snprintf(buf, sizeof(buf), "%5.1f", tempC);
-  textAt(10, 36, buf, 7, C_FG, C_BG, 210);              // 42x56 px per character
-  textAt(226, 36, "C", 3, C_FG, C_BG);
-  snprintf(buf, sizeof(buf), "Set %2.0fC", setpoint);
-  textAt(226, 76, buf, 2, C_ACC, C_BG, 84);
-  textAt(240, 5, sdOk ? "SD log" : " no SD", 2, sdOk ? C_GRN : C_GREY, C_ACC);
+
 #ifndef CHAMBER_HOST_TEST
-  uint32_t passkey = 0; bool showPasskey = false;
-  const bool pairingOpen = bleService.pairingDisplay(millis(), passkey, showPasskey);
-  if (showPasskey) snprintf(buf, sizeof(buf), "BLE passkey: %06lu", (unsigned long)passkey);
-  else snprintf(buf, sizeof(buf), "%s", pairingOpen ? "BLE pairing open" : "");
-  textAt(10, 27, buf, 1, C_FG, C_BG, 300);
+#include "ChamberUi.h"
+#else
+void uiBegin() {}
+void uiUpdate() {}
+void uiTick() {}
 #endif
-  const int barX = 10, barY = 112, barW = 300;
-  gfx->drawRect(barX, barY, barW, 14, C_FG);
-  const int fillW = (int)(duty * (barW - 2));
-  gfx->fillRect(barX + 1, barY + 1, fillW, 12, C_HEAT); gfx->fillRect(barX + 1 + fillW, barY + 1, barW - 2 - fillW, 12, C_BG);
-  if (fault != Fault::NONE) textAt(10, 138, faultText(), 2, C_RED, C_BG, 300);
-  else if (enabled) { snprintf(buf, sizeof(buf), "HEATING %3d %% %s", (int)(duty * 100 + 0.5f), loadText()); textAt(10, 138, buf, 2, C_HEAT, C_BG, 300); }
-  else textAt(10, 138, "IDLE", 2, C_GREY, C_BG, 300);
-  textAt(10, 154, externalPowerVerified ? "" : "POWER PATH NOT VERIFIED", 1, C_RED, C_BG, 300);
-  const int runBtn = (fault != Fault::NONE) ? 2 : (enabled ? 1 : 0);
-  if (runBtn != lastRunBtn) {
-    lastRunBtn = runBtn;
-    if (runBtn == 2) drawButton(bRun, C_RED, "RESET");
-    else if (runBtn == 1) drawButton(bRun, 0x8000, "STOP");
-    else drawButton(bRun, 0x03E0, "START");
-  }
-}
-bool hit(const Btn& b, int16_t x, int16_t y) { return x >= b.x && x < b.x + b.w && y >= b.y && y < b.y + b.h; }
-void handleTouch() {
-  static uint32_t lastTouch = 0;
-  static bool contactActive = false, haveLastTouch = false;
-  int16_t x, y;
-  const TouchStatus touch = touchRead(x, y);
-  if (touch == TouchStatus::ERROR) return;
-  if (touch == TouchStatus::RELEASED) { contactActive = false; return; }
-  const bool newContact = !contactActive;
-  contactActive = true;
-  const uint32_t now = millis();
-  if (haveLastTouch && now - lastTouch < 220) return;
-  if (hit(bRun, x, y) && !newContact) return;
-#ifndef CHAMBER_HOST_TEST
-  if (hit(bPair, x, y) && !newContact) return;
-#endif
-  lastTouch = now; haveLastTouch = true;
-#ifndef CHAMBER_HOST_TEST
-  if (hit(bPair, x, y)) { if (!bleService.openPairing(now)) Serial.println("ERROR: BLE not ready"); }
-  else
-#endif
-  if (hit(bMinus, x, y))     { setSetpoint(max(SET_MIN, setpoint - 1.0f)); }
-  else if (hit(bPlus, x, y)) { setSetpoint(min(SET_MAX, setpoint + 1.0f)); }
-  else if (hit(bRun, x, y)) {
-    if (fault != Fault::NONE) requestReset();
-    else if (enabled) requestStop();
-    else requestStart();
-  }
-  drawDynamic();
-}
 
 void executeControllerCommand(const char* line, char* reply, size_t capacity) {
   if (!strcmp(line, "HELP")) snprintf(reply, capacity, "OK HELP STATUS GET SET SET <C> START STOP RESET");
@@ -764,7 +690,7 @@ void setup() {
   if (!tpPresent) Serial.println("WARN: CST816D touch not found at 0x15 (will retry)");
   sdBegin();
 
-  drawStatic(); drawDynamic();
+  uiBegin();
   if (!setupWatchdog()) return;
   markLoopAlive(millis());
   esp_timer_create_args_t timerArgs = {};
@@ -838,13 +764,13 @@ void loop() {
   else loadUpdate(enabled && windowOutput(now));
 
   persistSetpointIfSafe(now);
-  handleTouch();
   pollUsbCommands();
 #ifndef CHAMBER_HOST_TEST
   pollRemoteCommands(now);
   sdOk = sdLogger.ready();
 #endif
-  if (now - lastUi >= UI_MS) { lastUi = now; drawDynamic(); }
+  if (now - lastUi >= UI_MS) { lastUi = now; uiUpdate(); }
+  uiTick();
   if (now - lastLog >= LOG_MS) { lastLog = now; sdLog(now); }
 #ifndef CHAMBER_HOST_TEST
   publishControllerSnapshot();

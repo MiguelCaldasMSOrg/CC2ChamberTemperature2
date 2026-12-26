@@ -1,5 +1,5 @@
-#include "../ChamberHeater.ino"
-#include "../RemoteBridge.h"
+#include "../firmware/ChamberHeater/ChamberHeater.ino"
+#include "../firmware/ChamberHeater/RemoteBridge.h"
 
 SerialC Serial;
 SPIClass SPI;
@@ -52,24 +52,26 @@ int main() {
   if (fault != Fault::RUNAWAY || sensorValid) return 9;
 
   takeSample(resistance(45), false, 0);
-  tpPresent = true;
-  Wire.count = 5;
-  Wire.data[0] = 1;
-  Wire.data[2] = 39;
-  Wire.data[4] = 200;
+  TouchGuard guard;
+  if (guard.pressed(TouchStatus::PRESSED)) return 28;
+  if (guard.pressed(TouchStatus::RELEASED)) return 29;
+  if (!guard.pressed(TouchStatus::PRESSED) || !guard.newContact()) return 30;
+  if (!guard.pressed(TouchStatus::PRESSED) || guard.newContact()) return 34;
   stubMillis = 1000;
-  handleTouch();
+  performUiAction(UiAction::RUN);
   if (fault != Fault::NONE || enabled) return 10;
-  stubMillis = 1400;
-  handleTouch();
-  if (enabled) return 11;
-  Wire.data[0] = 0;
-  stubMillis = 1500;
-  handleTouch();
-  Wire.data[0] = 1;
+  if (guard.pressed(TouchStatus::ERROR) || guard.pressed(TouchStatus::PRESSED)) return 11;
+  if (guard.pressed(TouchStatus::RELEASED) || !guard.pressed(TouchStatus::PRESSED) ||
+      !guard.newContact()) return 31;
   stubMillis = 1800;
-  handleTouch();
+  performUiAction(UiAction::RUN);
   if (!enabled) return 12;
+  performUiAction(UiAction::RUN);
+  if (enabled) return 32;
+  externalPowerVerified = false;
+  performUiAction(UiAction::RUN);
+  if (enabled) return 33;
+  externalPowerVerified = true;
 
   wantHeat = true; wantRelay = true;
   loopSeen = true; ioSeen = true;

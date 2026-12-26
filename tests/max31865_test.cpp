@@ -1,4 +1,4 @@
-#include "../Max31865Cycle.h"
+#include "../firmware/ChamberHeater/Max31865Cycle.h"
 
 struct FakeSensor {
   uint8_t regs[8]{};

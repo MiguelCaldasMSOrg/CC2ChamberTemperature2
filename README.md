@@ -32,17 +32,29 @@ not been tested on hardware.
 
 - `docs\Chamber Heater Controller - Complete Design (Waveshare ESP32-S3-Touch-LCD-2).docx`:
   design and outstanding safety work.
-- `docs\DesignSources\firmware\`: sketch, helper modules and host checks.
-- `docs\DesignSources\schematic\` and `docs\DesignSources\bom\`: proposed
-  schematic source and parts list; neither establishes mains safety.
-- `docs\ChamberHeater.ino` and adjacent headers mirror the design-source sketch.
+- `firmware\ChamberHeater\`: Arduino sketch, helper modules and LVGL configuration.
+- `tests\`: host checks and stubs.
+- `hardware\schematic\` and `hardware\bom\`: proposed schematic source and
+  parts list; neither establishes mains safety.
+- `docs\design-sources.md`: build and validation instructions.
 
-Build with Arduino-ESP32 3.3.12 and GFX Library for Arduino 1.7.0. Select
-ESP32S3 Dev Module, 16MB flash, OPI PSRAM, QIO, 16M Flash
+Build with Arduino-ESP32 3.3.12, GFX Library for Arduino 1.7.0, and LVGL
+9.2.2. Keep `lv_conf.h` with the sketch and its headers. Select ESP32S3
+Dev Module, 16MB flash, OPI PSRAM, QIO, 16M Flash
 (3MB APP/9.9MB FATFS), Hardware CDC and JTAG, and USB CDC On Boot. The source
-README gives host-check and schematic-generation commands.
+documentation gives host-check and schematic-generation commands.
 
 ## Controls and logging
+
+The 320×240 LVGL dashboard shows the measured temperature, target, heater and
+fault status, power-path warning, SD status, and BLE pairing status. Use
+`−`/`+` to adjust the target and `PAIR` to open local BLE pairing. `START` is
+shown as `LOCKED` until the power-path and sensor guards permit it; `STOP` remains
+available when running. `RESET` only clears an eligible fault and never starts
+heating. Run, reset and pairing require a new touch contact; a touch-read error
+suppresses touch input until a valid release.
+The screen, touch coordinates, and interaction timing have not been verified on
+the physical board.
 
 The USB console is line-oriented at 115200baud: `HELP`, `STATUS`, `GET SET`,
 `SET <temperature>`, `START`, `STOP` and `RESET`. Setpoints are 20–90°C;

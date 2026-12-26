@@ -6,10 +6,10 @@ typedef int portMUX_TYPE;
 inline void portENTER_CRITICAL(portMUX_TYPE*) {}
 inline void portEXIT_CRITICAL(portMUX_TYPE*) {}
 
-#include "../ProvisionHex.h"
-#include "../BlePairingGate.h"
-#include "../RemoteBridge.h"
-#include "../TimeValidity.h"
+#include "../firmware/ChamberHeater/ProvisionHex.h"
+#include "../firmware/ChamberHeater/BlePairingGate.h"
+#include "../firmware/ChamberHeater/RemoteBridge.h"
+#include "../firmware/ChamberHeater/TimeValidity.h"
 
 int main() {
   ProvisionHex provision;
