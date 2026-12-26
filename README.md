@@ -1,4 +1,4 @@
-# Chamber Heater Controller
+# Chamber Heater Controller (CC2ChamberTemperature2)
 
 Temperature control of the Elegoo Centauri Carbon 2 chamber (2" screen),
 using the Waveshare ESP32-S3-Touch-LCD-2. The board hardware revision is unknown.
