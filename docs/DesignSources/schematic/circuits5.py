@@ -2,7 +2,7 @@ import sys; sys.path.insert(0,'.')
 from sch3 import *
 from matplotlib.patches import Rectangle
 L,N=58,22
-W_,H_,Y0=146,200,-124
+W_,H_,Y0=146,205,-124
 GX=72.8   # triac gate / U2 pin 4 / U2 pin 2 column
 
 def outline(s,x0,y0,x1,y1,txt,tx,ty,c='0.45'):
@@ -51,13 +51,13 @@ def mains(s):
         s.term('J5',pin,x,-26)
     s.W((30,-2),(30,-26)); s.W((38,-2),(38,-26)); s.W((62,-16),(62,-26)); s.W((GX,-2),(GX,-26))
     s.T(77,-26,'J5:  1 +5V,  2 GND,\n3 COIL-,  4 OPTO_K',fs=5.8)
-    outline(s,0.8,-29,102.5,68,'MAINS BOARD  (230 V section above the barrier, SELV below)',2,69.6,c='#8A2B00')
+    outline(s,0.8,-29,102.5,68,'MAINS BOARD  (230 V above; isolation below not verified)',2,69.6,c='#8A2B00')
 
 def control(s):
     # ---------------- 4-wire SELV cable J5 -> J6
     for pin,x in (('1',30),('2',38),('3',62),('4',GX)):
         s.term('J6',pin,x,-37); s.W((x,-26),(x,-37))
-    s.T(78,-31.5,'4-wire cable, SELV',fs=6.2,color='0.3'); s.T(78,-37,'J6',fs=6.4)
+    s.T(78,-31.5,'4-wire control cable',fs=6.2,color='0.3'); s.T(78,-37,'J6',fs=6.4)
     # +5V entry and bulk decoupling
     s.W((30,-37),(30,-40)); s.dot(30,-40)
     s.W((30,-40),(33,-40)); s.C('C1',(33,-40),(33,-45),'',polar=True); s.gnd(33,-45)
@@ -120,12 +120,13 @@ def control(s):
     s.ax.add_patch(Rectangle((128,-104),16,24,fill=False,ec='0.45',ls='--',lw=0.9))
     s.T(139.6,-90,'RT1\nPT1000\nClass A\n3-wire',ha='center',fs=5.8)
     s.T(107,-119.2,'PT1000 module, Rref 4.3k, 3-wire jumpers',ha='center',fs=5.8,color='0.3')
-    s.T(46,-61.5,'Relay K1 can only pull in while the\nheartbeat keeps Q1 on (Q3 emitter\nreturns via Q1).',fs=5.6,color='0.3')
-    outline(s,22.5,-121,145,-33.5,'CONTROL BOARD (SELV)',124,-35.6,c='#1F4E79')
+    s.T(46,-61.5,'Intended relay interlock via Q1;\nsingle-fault behavior is unverified.',fs=5.6,color='0.3')
+    outline(s,22.5,-121,145,-33.5,'CONTROL BOARD',124,-35.6,c='#1F4E79')
     s.T(1.6,-122.6,'Rails use +5V / +3V3 / ground symbols; every signal connection is a drawn wire. Crossing wires without a dot are not connected.',fs=5.8,color='0.25')
 
 def build():
     s=Sheet('Chamber heater controller - hybrid relay + triac, Waveshare ESP32-S3-Touch-LCD-2',w=W_,h=H_,y0=Y0)
+    s.T(2,76.5,'UNVALIDATED: do not energise before qualified review. Do not connect USB with external power applied.',fs=6.4,color='#A00000',fontweight='bold')
     mains(s); control(s); return s
 
 def expected():

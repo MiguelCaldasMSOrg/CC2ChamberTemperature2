@@ -173,7 +173,7 @@ class Sheet:
             s.T(x+off[0],y+off[1],txt,ha=ha,fs=6.4)
     def barrier(s,y,x0,x1,txt_xy):
         s.L((x0,y),(x1,y),c='#C00000',ls=(0,(6,3)),lw=1.6,z=1)
-        s.T(*txt_xy,'ISOLATION BARRIER\nreinforced, >= 8 mm creepage\n+ milled slot',fs=6.6,color='#C00000')
+        s.T(*txt_xy,'ISOLATION BOUNDARY\nClearance and creepage\nnot verified',fs=6.6,color='#C00000')
     def save(s,fn): s.fig.savefig(fn,dpi=200,bbox_inches='tight'); plt.close(s.fig)
     # ---------- connectivity
     def nets(s):

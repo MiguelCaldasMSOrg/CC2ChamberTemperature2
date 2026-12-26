@@ -62,7 +62,7 @@
  {
   "refs": "PS1",
   "qty": 1,
-  "desc": "Mean Well IRM-05-5, 5 V 1 A",
+  "desc": "Mean Well IRM-05-5, 5 V 1 A (power margin and startup behavior unverified)",
   "sup": "Reichelt",
   "code": "IRM-05-5",
   "gross": 8.27,
@@ -194,7 +194,7 @@
  {
   "refs": "D8",
   "qty": 1,
-  "desc": "1N5819 Schottky 40 V 1 A, DO-41 (stops back-feed into USB)",
+  "desc": "1N5819 Schottky 40 V 1 A, DO-41 (blocks USB back-feed into the external supply, not external power into the USB host)",
   "sup": "Reichelt",
   "code": "1N 5819 TSC",
   "gross": 0.1,
@@ -372,7 +372,7 @@
  {
   "refs": "U5",
   "qty": 1,
-  "desc": "Waveshare ESP32-S3-Touch-LCD-2 (SKU 29667, version without camera)",
+  "desc": "Waveshare ESP32-S3-Touch-LCD-2 (SKU 29667, without camera; board revision unknown)",
   "sup": "rlx.sk (SK)",
   "code": "WS-29667",
   "gross": 19.47,
@@ -395,7 +395,7 @@
  {
   "refs": "TCO1",
   "qty": 1,
-  "desc": "KSD301 100 °C NC 10 A option",
+  "desc": "KSD301 100 °C NC 10 A option (action, rating, approvals and mounting unverified)",
   "sup": "AliExpress",
   "code": "1005009157648657",
   "gross": 1.25,
