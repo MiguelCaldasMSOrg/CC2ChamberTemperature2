@@ -11,6 +11,38 @@
 #define TR_DATUM 2
 #define TFT_GREEN 5
 #define TFT_DARKGREY 6
-struct TFT_eSPI{void init(){} void setRotation(int){} void fillScreen(int){} void fillRect(int,int,int,int,int){} void drawRect(int,int,int,int,int){}
-void fillRoundRect(int,int,int,int,int,int){} void drawRoundRect(int,int,int,int,int,int){} void setTextColor(int,int){} void setTextDatum(int){}
-void setTextPadding(int){} void drawString(const char*,int,int,int){}};
+
+struct TFT_eSPI {
+  void init() {
+  }
+
+  void setRotation(int) {
+  }
+
+  void fillScreen(int) {
+  }
+
+  void fillRect(int, int, int, int, int) {
+  }
+
+  void drawRect(int, int, int, int, int) {
+  }
+
+  void fillRoundRect(int, int, int, int, int, int) {
+  }
+
+  void drawRoundRect(int, int, int, int, int, int) {
+  }
+
+  void setTextColor(int, int) {
+  }
+
+  void setTextDatum(int) {
+  }
+
+  void setTextPadding(int) {
+  }
+
+  void drawString(const char *, int, int, int) {
+  }
+};

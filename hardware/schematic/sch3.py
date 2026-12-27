@@ -1,5 +1,7 @@
 from sch2 import *
 from matplotlib.patches import Rectangle, Polygon, Circle
+# Power symbols use named nets so isolated drawn segments on the same rail are
+# merged by verify(), while the symbol graphics themselves are not wires.
 def vcc(s,x,y,name,d='u'):
     sg=1 if d=='u' else -1
     s.L((x,y),(x,y+sg*1.0)); s.L((x-1.3,y+sg*1.0),(x+1.3,y+sg*1.0),lw=1.6)

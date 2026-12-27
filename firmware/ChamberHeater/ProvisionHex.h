@@ -2,9 +2,11 @@
 
 #include "ProvisionFrame.h"
 
+// The USB transport hex-encodes credential bytes, allowing embedded newlines
+// in PEM data without confusing them with the line terminator.
 class ProvisionHex {
- public:
-  enum class Result : uint8_t { MORE, COMPLETE, INVALID, TIMED_OUT };
+public:
+  enum class Result: uint8_t {MORE, COMPLETE, INVALID, TIMED_OUT};
 
   bool begin(ProvisionFrame::Kind kind, size_t length, uint32_t now) {
     high_ = -1;
@@ -13,15 +15,18 @@ class ProvisionHex {
   }
 
   Result append(uint8_t byte, uint32_t now) {
-    if (expire(now)) return Result::TIMED_OUT;
+    if (expire(now)) {
+      return Result::TIMED_OUT;
+    }
     if (terminator_) {
-      if (byte == '\n') return Result::COMPLETE;
+      // Exactly one newline must follow the declared number of decoded bytes.
+      if (byte == '\n') {
+        return Result::COMPLETE;
+      }
       frame_.clear();
       return Result::INVALID;
     }
-    const int value = byte >= '0' && byte <= '9' ? byte - '0' :
-                      byte >= 'a' && byte <= 'f' ? byte - 'a' + 10 :
-                      byte >= 'A' && byte <= 'F' ? byte - 'A' + 10 : -1;
+    const int value = byte >= '0' && byte <= '9' ? byte - '0' : byte >= 'a' && byte <= 'f' ? byte - 'a' + 10 : byte >= 'A' && byte <= 'F' ? byte - 'A' + 10 : -1;
     if (value < 0) {
       frame_.clear();
       return Result::INVALID;
@@ -37,8 +42,12 @@ class ProvisionHex {
       completedAt_ = now;
       return Result::MORE;
     }
-    if (result == ProvisionFrame::Result::TIMED_OUT) return Result::TIMED_OUT;
-    if (result == ProvisionFrame::Result::INVALID) return Result::INVALID;
+    if (result == ProvisionFrame::Result::TIMED_OUT) {
+      return Result::TIMED_OUT;
+    }
+    if (result == ProvisionFrame::Result::INVALID) {
+      return Result::INVALID;
+    }
     return Result::MORE;
   }
 
@@ -49,10 +58,18 @@ class ProvisionHex {
     }
     return frame_.expire(now);
   }
-  ProvisionFrame& frame() { return frame_; }
-  void clear() { frame_.clear(); high_ = -1; terminator_ = false; }
 
- private:
+  ProvisionFrame &frame() {
+    return frame_;
+  }
+
+  void clear() {
+    frame_.clear();
+    high_ = -1;
+    terminator_ = false;
+  }
+
+private:
   ProvisionFrame frame_;
   uint32_t completedAt_ = 0;
   int high_ = -1;

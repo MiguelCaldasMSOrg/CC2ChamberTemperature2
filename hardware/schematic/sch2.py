@@ -5,6 +5,8 @@ from matplotlib.patches import Rectangle, Polygon, Circle
 import itertools
 FS=8.0
 EPS=1e-6
+# Drawing and electrical geometry are deliberately recorded separately:
+# only W adds wire segments; graphic lines inside symbols must not create nets.
 class Sheet:
     def __init__(s,title,w=120,h=80,y0=-8):
         s.fig,s.ax=plt.subplots(figsize=(w/10.5,h/10.5))
@@ -177,6 +179,8 @@ class Sheet:
     def save(s,fn): s.fig.savefig(fn,dpi=200,bbox_inches='tight'); plt.close(s.fig)
     # ---------- connectivity
     def nets(s):
+        # Build nodes from segment endpoints and component pins. A geometric
+        # crossing is joined only when represented by a recorded point.
         pts=set()
         for a,b in s.segs: pts.add(a); pts.add(b)
         for _,p in s.pins: pts.add(p)
@@ -199,7 +203,8 @@ class Sheet:
                     deg[p]+=1
         groups={}
         for name,p in s.pins: groups.setdefault(f(idx[p]),[]).append(name)
-        # junction dot check: points where >=3 wire branches meet
+        # Check visible junction dots separately from connectivity so a
+        # logically connected branch is not ambiguous to a reader.
         branch={p:0 for p in pts}
         for a,b in s.segs:
             for p in pts:
@@ -230,7 +235,7 @@ def verify(sheets,expected):
     allg=[];issues=[]
     for sh in sheets:
         g,iss=sh.nets(); allg+= [set(x) for x in g]; issues+=[sh.title[:30]+': '+i for i in iss]
-    # merge by label
+    # Rail labels deliberately connect otherwise separate drawn segments.
     changed=True
     while changed:
         changed=False

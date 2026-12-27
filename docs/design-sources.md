@@ -2,7 +2,7 @@
 
 Companion files for the Waveshare ESP32-S3-Touch-LCD-2 design.
 
-**Status:** This is a partially updated design, not a validated controller.
+**Status:** This is a proposed design, not a validated controller.
 Do not energise the mains design before qualified review and remediation.
 Do not connect a USB host while external power is present. D8 does not protect
 the host from external power. Simultaneous USB and external power is an
@@ -15,9 +15,10 @@ Paths below are relative to the repository root.
 - `sch3.py`: additional electrical symbols.
 - `circuits5.py`: 2-inch board sheet and intended netlist.
 
-Run `python circuits5.py` in `hardware\schematic\` with Python 3 and matplotlib. It
-writes `schematic.png`; `issues 0` means the drawn netlist matches the
-expected connections, not that the hardware is safe.
+Run `python circuits5.py` in `hardware\schematic\` with Python 3 and matplotlib.
+It writes `schematic.svg` and `schematic.png`; `issues 0` means the drawn
+netlist matches the expected connections, not that the hardware is safe.
+Commit the regenerated SVG when the schematic sources change.
 
 ## `firmware\ChamberHeater`
 - `ChamberHeater.ino` and adjacent headers: 2-inch firmware with an LVGL 9
@@ -58,13 +59,11 @@ alongside the sketch and its headers. Open
 Choose ESP32S3 Dev Module, 16MB flash, OPI PSRAM, QIO, 16M Flash
 (3MB APP/9.9MB FATFS), Hardware CDC and JTAG, and USB CDC On Boot.
 Heating remains disabled because the external-power status mechanism is not
-implemented. Do not bypass this guard. Wi-Fi and BLE startup do not depend on
-the heater guard; wireless operation has not been tested on hardware. The
-dashboard shows `LOCKED` instead of `START` when the guard or sensor check
-fails. Run, reset and pairing require a new contact, and a touch read error
-requires a valid release. Host checks and compilation do not
-validate display colours, touch mapping, interaction timing, shared SPI,
-wireless operation or the power path on the physical board.
+implemented. Do not bypass this guard. The dashboard shows `LOCKED` instead
+of `START` when the guard or sensor check fails. Run, reset and pairing require
+a new contact, and a touch read error requires a valid release. Host checks and
+compilation do not validate display colours, touch mapping, interaction timing,
+shared SPI, wireless operation or the power path on the physical board.
 
 ## `hardware\bom`
 - `bom.json`: parts, quantities, suppliers, prices and stock notes. Prices

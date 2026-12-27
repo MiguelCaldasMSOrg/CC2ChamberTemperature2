@@ -14,9 +14,11 @@ struct ControllerSnapshot {
   char utc[21];
 };
 
+// Publish one coherent controller-loop snapshot for the HTTPS worker; readers
+// must not assemble status from controller variables across task boundaries.
 class ControllerSnapshotStore {
- public:
-  void publish(const ControllerSnapshot& snapshot) {
+public:
+  void publish(const ControllerSnapshot &snapshot) {
     portENTER_CRITICAL(&lock_);
     value_ = snapshot;
     portEXIT_CRITICAL(&lock_);
@@ -30,7 +32,7 @@ class ControllerSnapshotStore {
     return result;
   }
 
- private:
+private:
   portMUX_TYPE lock_ = portMUX_INITIALIZER_UNLOCKED;
   ControllerSnapshot value_ = {};
 };

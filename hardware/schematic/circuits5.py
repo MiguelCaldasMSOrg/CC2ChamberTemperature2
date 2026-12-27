@@ -5,6 +5,8 @@ L,N=58,22
 W_,H_,Y0=146,205,-124
 GX=72.8   # triac gate / U2 pin 4 / U2 pin 2 column
 
+# Coordinates define both the drawing and connectivity; move attached wire
+# endpoints and pins together when changing a component.
 def outline(s,x0,y0,x1,y1,txt,tx,ty,c='0.45'):
     s.ax.add_patch(Rectangle((x0,y0),x1-x0,y1-y0,fill=False,ec=c,ls='--',lw=1.0))
     s.T(tx,ty,txt,fs=7.2,color=c,fontweight='bold')
@@ -37,7 +39,7 @@ def mains(s):
     s.dot(56,L); s.W((56,L),(56,65),(63,65)); s.contact('K1c',(63,65),(71,65)); s.T(88,65,'K1 contact 16 A\n(coil below)',fs=6.5)
     s.W((71,65),(86,65),(86,L)); s.dot(86,L)
     s.barrier(6,0.8,102,(1.4,1.4))
-    # ---------------- SELV side of the mains board
+    # ---------------- proposed low-voltage side; isolation is not verified
     s.W((50,-2),(50,-4)); s.D('D1',(50,-10),(50,-4),'D1 red LED\n(heater on)',side='l',kind='led')
     s.W((50,-10),(50,-11)); s.R('R2',(50,-17),(50,-11),'R2 150R',side='l'); s.vcc(50,-17,'+5V','d')
     s.vcc(62,-6,'+5V','u'); s.W((62,-6),(62,-8)); s.dot(62,-8)
@@ -46,7 +48,7 @@ def mains(s):
     s.D('D3',(67,-16),(67,-8),'',kind='diode'); s.T(68.2,-12,'D3',fs=6.2)
     s.W((62,-8),(67,-8)); s.W((62,-16),(67,-16))
     s.dot(30,-20); s.W((30,-20),(25,-20)); s.vcc(25,-20,'+5V','u')
-    # J5: 4-way SELV connector on the mains board
+    # J5: 4-way control connector on the mains board
     for pin,x in (('1',30),('2',38),('3',62),('4',GX)):
         s.term('J5',pin,x,-26)
     s.W((30,-2),(30,-26)); s.W((38,-2),(38,-26)); s.W((62,-16),(62,-26)); s.W((GX,-2),(GX,-26))
@@ -54,7 +56,7 @@ def mains(s):
     outline(s,0.8,-29,102.5,68,'MAINS BOARD  (230 V above; isolation below not verified)',2,69.6,c='#8A2B00')
 
 def control(s):
-    # ---------------- 4-wire SELV cable J5 -> J6
+    # ---------------- 4-wire control cable J5 -> J6
     for pin,x in (('1',30),('2',38),('3',62),('4',GX)):
         s.term('J6',pin,x,-37); s.W((x,-26),(x,-37))
     s.T(78,-31.5,'4-wire control cable',fs=6.2,color='0.3'); s.T(78,-37,'J6',fs=6.4)
@@ -130,6 +132,8 @@ def build():
     mains(s); control(s); return s
 
 def expected():
+    # Independent reference pin sets for comparing against extracted wire
+    # connectivity. A match checks the drawing, not electrical safety.
     E={}
     E['L_IN']={'J1.1','F1.1'}
     E['N']={'J1.2','RV1.2','PS1.ACN','J4.2','HTR1.2'}
@@ -153,7 +157,11 @@ def expected():
     return E
 
 if __name__=='__main__':
+    import matplotlib as mpl
     from sch2 import verify
     s=build(); iss=verify([s],expected())
     print('issues',len(iss)); [print('  ',i) for i in iss]
+    # Stable SVG IDs and omitted timestamp make regenerated assets reproducible.
+    mpl.rcParams['svg.hashsalt']='chamber-heater-schematic'
+    s.fig.savefig('schematic.svg',bbox_inches='tight',metadata={'Date':None})
     s.save('schematic.png')
